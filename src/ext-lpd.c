@@ -93,9 +93,10 @@ static void join_mcast(const struct lpd_state* lpd, const struct ifaddrs *ifas)
             mcastReq.imr_multiaddr = ((IP4*) &lpd->mcast_addr)->sin_addr;
             mcastReq.imr_interface.s_addr = htonl(INADDR_ANY);
 
-            // ignore error (we might already be subscribed)
             if (setsockopt(lpd->sock_listen, IPPROTO_IP, IP_ADD_MEMBERSHIP, (void const*)&mcastReq, sizeof(mcastReq)) != 0) {
-                log_warning("LPD: failed to join IPv4 multicast group: %s", strerror(errno));
+                if (errno != EADDRINUSE) {
+                    log_warning("LPD: failed to join IPv4 multicast group: %s", strerror(errno));
+                }
             }
         } else { // AF_INET6
             // skip previous interface (relies on order of ifas)
@@ -111,9 +112,10 @@ static void join_mcast(const struct lpd_state* lpd, const struct ifaddrs *ifas)
             memcpy(&mreq6.ipv6mr_multiaddr, &((IP6*) &lpd->mcast_addr)->sin6_addr, 16);
             mreq6.ipv6mr_interface = ifindex;
 
-            // ignore error (we might already be subscribed)
             if (setsockopt(lpd->sock_listen, IPPROTO_IPV6, IPV6_ADD_MEMBERSHIP, &mreq6, sizeof(mreq6)) != 0) {
-                log_warning("LPD: failed to join IPv6 multicast group: %s", strerror(errno));
+                if (errno != EADDRINUSE) {
+                    log_warning("LPD: failed to join IPv6 multicast group: %s", strerror(errno));
+                }
             }
         }
     }
